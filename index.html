@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blush &amp; Bloom Treats</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: #ffffff;
+      color: #18181b;
+      overflow-x: hidden;
+    }
+
+    .slide-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      transition: opacity 1.5s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative">
+  <!-- Pastel sprinkle background layers -->
+  <div id="slide-a" class="slide-layer opacity-100"></div>
+  <div id="slide-b" class="slide-layer opacity-0"></div>
+
+  <!-- Main responsive storefront container -->
+  <main class="relative z-10 w-full max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
+    <!-- Header -->
+    <header class="bg-white/92 backdrop-blur-xl border border-white shadow-xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+      <div class="text-center sm:text-left">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">Blush &amp; Bloom Treats</h1>
+        <p class="text-xs sm:text-sm text-zinc-600 mt-1">Hot cocoa ($5), cookies ($10), and coffee ($5) — order below!</p>
+      </div>
+      <button
+        id="btn-open-bag"
+        type="button"
+        class="w-full sm:w-auto flex items-center justify-center gap-2 bg-sky-400 hover:bg-sky-500 active:scale-95 text-white font-semibold px-5 py-3 rounded-2xl shadow-md transition"
+      >
+        <span>Order Bag</span>
+        <span id="bag-count" class="bg-white text-sky-600 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+      </button>
+    </header>
+
+    <!-- Menu Grid -->
+    <section id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5"></section>
+
+    <!-- How to Pay -->
+    <section class="bg-white/92 backdrop-blur-xl border border-white shadow-xl rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+      <h2 class="text-base sm:text-lg font-semibold text-zinc-900 mb-3">How to Pay</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          data-pay="venmo"
+          class="pay-card text-left p-4 rounded-2xl border-2 border-sky-200 bg-sky-50/90 hover:bg-sky-100 active:scale-[0.99] transition"
+        >
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <span class="font-semibold text-sky-900">Venmo</span>
+            <span class="text-xs font-bold bg-sky-200 text-sky-800 px-2 py-0.5 rounded-full">@YourVenmo</span>
+          </div>
+          <p class="text-xs text-sky-800/80">Tap to copy handle &amp; instructions.</p>
+        </button>
+
+        <button
+          type="button"
+          data-pay="cash"
+          class="pay-card text-left p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/90 hover:bg-emerald-100 active:scale-[0.99] transition"
+        >
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <span class="font-semibold text-emerald-900">Cash</span>
+            <span class="text-xs font-bold bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full">In Person</span>
+          </div>
+          <p class="text-xs text-emerald-800/80">Pay when picking up your treats.</p>
+        </button>
+      </div>
+
+      <div
+        id="payment-detail-box"
+        class="mt-4 hidden rounded-2xl bg-white border border-zinc-200 px-4 py-3 text-sm text-zinc-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+      >
+        <span id="payment-detail-text"></span>
+        <button
+          id="btn-copy-payment"
+          type="button"
+          class="text-xs font-semibold bg-zinc-900 hover:bg-zinc-700 text-white px-3 py-2 rounded-xl self-start sm:self-auto"
+        >
+          Copy
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Order Bag Modal -->
+  <div id="bag-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-zinc-950/45 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-white text-zinc-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="p-4 sm:p-5 border-b flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Your Order Bag</h3>
+        <button id="btn-close-bag" type="button" class="p-2 rounded-xl hover:bg-zinc-100 text-zinc-600">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div id="bag-items" class="space-y-2"></div>
+
+        <form id="order-form" class="space-y-3 pt-3 border-t">
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="customer-name">Your Name</label>
+            <input
+              id="customer-name"
+              type="text"
+              required
+              placeholder="e.g. Maya"
+              class="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-sky-400"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold mb-1" for="pickup-day">Pickup Day</label>
+              <select id="pickup-day" required class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-400">
+                <option value="">Select day...</option>
+                <option value="Monday">Monday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Friday">Friday</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1" for="pickup-time">Pickup Time</label>
+              <select id="pickup-time" required class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-400">
+                <option value="">Select time...</option>
+                <option value="4:00 PM">4:00 PM</option>
+                <option value="4:30 PM">4:30 PM</option>
+                <option value="5:00 PM">5:00 PM</option>
+                <option value="5:30 PM">5:30 PM</option>
+                <option value="6:00 PM">6:00 PM</option>
+                <option value="6:30 PM">6:30 PM</option>
+                <option value="7:00 PM">7:00 PM</option>
+                <option value="7:30 PM">7:30 PM</option>
+                <option value="8:00 PM">8:00 PM</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs font-semibold cursor-pointer">
+              <input type="radio" name="payment-method" value="Venmo" checked class="accent-sky-500" />
+              <span>Venmo</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold cursor-pointer">
+              <input type="radio" name="payment-method" value="Cash" class="accent-emerald-500" />
+              <span>Cash</span>
+            </label>
+          </div>
+        </form>
+      </div>
+
+      <div class="p-4 sm:p-5 bg-zinc-50 border-t space-y-3">
+        <div class="flex items-center justify-between font-semibold">
+          <span>Total</span>
+          <span id="bag-total">$0.00</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-clear-bag" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold">Clear</button>
+          <button id="btn-submit-order" type="submit" form="order-form" class="flex-1 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-500 text-white text-sm font-semibold">Confirm Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thank You Modal + Confetti -->
+  <div id="thankyou-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-zinc-950/35 backdrop-blur-sm p-4">
+    <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none"></canvas>
+    <div class="relative bg-white text-zinc-900 w-full max-w-sm rounded-3xl shadow-2xl p-6 sm:p-7 text-center space-y-4">
+      <div class="text-4xl">🎉</div>
+      <h3 class="text-xl font-bold">Thank you so much for buying and supporting!</h3>
+      <p id="thankyou-summary" class="text-sm text-zinc-600"></p>
+      <button id="btn-close-thankyou" type="button" class="w-full py-2.5 rounded-2xl bg-sky-400 hover:bg-sky-500 text-white font-semibold text-sm">Back to Menu</button>
+    </div>
+  </div>
+
+  <!-- Subtle status pill -->
+  <div id="status-toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] hidden bg-zinc-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg"></div>
+
+  <script>
+    const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwO2bCs2wr_x2dkcOaQxHT16rosdJF9ftLSFoQYlcL9f0wjrJFExburr9JXKubw9rAoRw/exec";
+    const palette = ["#ADD8E6", "#B3E5FC", "#89CFF0", "#F4C2C2", "#FFD1DC", "#FFF9C4", "#C8E6C9", "#C7F9CC"];
+
+    // Generate pastel sprinkle wallpaper slides
+    function makeSprinkles(seed, density, rMin, rMax) {
+      const c = document.createElement("canvas");
+      c.width = 1280;
+      c.height = 720;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, 1280, 720);
+      let s = seed;
+      const rand = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+      for (let i = 0; i < density; i++) {
+        const x = rand() * 1280;
+        const y = rand() * 720;
+        const r = rMin + rand() * (rMax - rMin);
+        ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return c.toDataURL("image/png");
+    }
+
+    const slides = [makeSprinkles(101, 320, 5, 12), makeSprinkles(202, 220, 8, 16), makeSprinkles(303, 550, 3, 7)];
+    let sIdx = 0;
+    let layerA = true;
+    const slideA = document.getElementById("slide-a");
+    const slideB = document.getElementById("slide-b");
+    slideA.style.backgroundImage = `url("${slides[0]}")`;
+
+    setInterval(() => {
+      sIdx = (sIdx + 1) % slides.length;
+      const inc = layerA ? slideB : slideA;
+      const out = layerA ? slideA : slideB;
+      inc.style.backgroundImage = `url("${slides[sIdx]}")`;
+      inc.style.opacity = "1";
+      out.style.opacity = "0";
+      layerA = !layerA;
+    }, 8000);
+
+    const dumpling = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220"><rect width="400" height="220" fill="#FFF9F5"/><path d="M122 150C122 86 160 66 200 66C240 66 278 86 278 150C278 164 250 170 200 170C150 170 122 164 122 150Z" fill="#FFF3E0" stroke="#E0C3A3" stroke-width="5"/><circle cx="176" cy="126" r="5" fill="#4A3F35"/><circle cx="224" cy="126" r="5" fill="#4A3F35"/><path d="M190 134Q200 144 210 134" fill="none" stroke="#4A3F35" stroke-width="3.5" stroke-linecap="round"/><text x="200" y="200" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Image Coming Soon</text></svg>`
+    );
+
+    const menu = [
+      { id: "cocoa", name: "Hot Cocoa", price: 5, desc: "Rich, creamy hot chocolate with marshmallows.", img: dumpling },
+      { id: "cookies", name: "Cookies", price: 10, desc: "Soft, chewy homemade cookies baked fresh.", img: dumpling },
+      { id: "coffee", name: "Coffee", price: 5, desc: "Smooth freshly brewed coffee served hot.", img: dumpling }
+    ];
+
+    const cart = {};
+    const menuGrid = document.getElementById("menu-grid");
+    const bagCount = document.getElementById("bag-count");
+    const bagItems = document.getElementById("bag-items");
+    const bagTotal = document.getElementById("bag-total");
+    const statusToast = document.getElementById("status-toast");
+    let toastTimer;
+
+    function showToast(message) {
+      statusToast.textContent = message;
+      statusToast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => statusToast.classList.add("hidden"), 1800);
+    }
+
+    function renderMenu() {
+      menuGrid.innerHTML = "";
+      menu.forEach((m) => {
+        const q = cart[m.id] || 0;
+        const d = document.createElement("article");
+        d.className = "bg-white/95 rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden flex flex-col border border-white";
+        d.innerHTML = `
+          <img src="${m.img}" alt="${m.name}" class="h-40 sm:h-44 w-full object-cover" />
+          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex justify-between items-baseline font-semibold text-base sm:text-lg gap-2">
+                <span>${m.name}</span>
+                <span>$${m.price.toFixed(2)}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-zinc-600 mt-1">${m.desc}</p>
+            </div>
+            ${q === 0
+              ? `<button type="button" data-add="${m.id}" class="w-full bg-zinc-900 hover:bg-sky-500 active:scale-95 text-white font-semibold py-2.5 rounded-2xl transition">Add to Bag</button>`
+              : `<div class="flex items-center justify-between bg-sky-50 border border-sky-200 rounded-2xl p-1">
+                  <button type="button" data-dec="${m.id}" class="w-10 h-10 rounded-xl bg-white font-bold">−</button>
+                  <span class="text-sm font-bold">${q} in bag</span>
+                  <button type="button" data-add="${m.id}" class="w-10 h-10 rounded-xl bg-sky-400 text-white font-bold">+</button>
+                </div>`
+            }
+          </div>
+        `;
+        menuGrid.appendChild(d);
+      });
+
+      menuGrid.querySelectorAll("[data-add]").forEach((b) => {
+        b.onclick = () => {
+          cart[b.dataset.add] = (cart[b.dataset.add] || 0) + 1;
+          updateBag();
+        };
+      });
+      menuGrid.querySelectorAll("[data-dec]").forEach((b) => {
+        b.onclick = () => {
+          cart[b.dataset.dec] > 1 ? cart[b.dataset.dec]-- : delete cart[b.dataset.dec];
+          updateBag();
+        };
+      });
+    }
+
+    function updateBag() {
+      let cnt = 0;
+      let tot = 0;
+      bagItems.innerHTML = "";
+      menu.forEach((m) => {
+        const q = cart[m.id] || 0;
+        if (q > 0) {
+          cnt += q;
+          tot += q * m.price;
+          bagItems.innerHTML += `
+            <div class="flex justify-between items-center bg-zinc-50 border border-zinc-100 rounded-2xl px-4 py-3 text-sm">
+              <span>${q}× ${m.name}</span>
+              <span class="font-bold">$${(q * m.price).toFixed(2)}</span>
+            </div>
+          `;
+        }
+      });
+      if (!cnt) {
+        bagItems.innerHTML = `<p class="text-center text-sm text-zinc-400 py-6">Your bag is empty.</p>`;
+      }
+      bagCount.textContent = cnt;
+      bagTotal.textContent = `$${tot.toFixed(2)}`;
+      renderMenu();
+    }
+
+    const bagModal = document.getElementById("bag-modal");
+    document.getElementById("btn-open-bag").onclick = () => {
+      bagModal.classList.remove("hidden");
+      bagModal.classList.add("flex");
+    };
+    document.getElementById("btn-close-bag").onclick = () => {
+      bagModal.classList.add("hidden");
+      bagModal.classList.remove("flex");
+    };
+    document.getElementById("btn-clear-bag").onclick = () => {
+      Object.keys(cart).forEach((k) => delete cart[k]);
+      updateBag();
+    };
+
+    let copyVal = "";
+    const payBox = document.getElementById("payment-detail-box");
+    const payTxt = document.getElementById("payment-detail-text");
+    document.querySelectorAll(".pay-card").forEach((c) => {
+      c.onclick = () => {
+        if (c.dataset.pay === "venmo") {
+          payTxt.textContent = "Venmo: Send total to @YourVenmo with your name.";
+          copyVal = "@YourVenmo";
+        } else {
+          payTxt.textContent = "Cash: Pay in person at pickup.";
+          copyVal = "Cash at pickup";
+        }
+        payBox.classList.remove("hidden");
+      };
+    });
+
+    document.getElementById("btn-copy-payment").onclick = () => {
+      if (!copyVal) return;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = copyVal;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(`Copied: ${copyVal}`);
+      } catch (_) {}
+    };
+
+    function confetti() {
+      const cv = document.getElementById("confetti-canvas");
+      const ctx = cv.getContext("2d");
+      cv.width = window.innerWidth;
+      cv.height = window.innerHeight;
+      const ps = Array.from({ length: 100 }, () => ({
+        x: cv.width / 2,
+        y: cv.height / 2,
+        vx: (Math.random() - 0.5) * 16,
+        vy: (Math.random() - 0.75) * 16,
+        r: 4 + Math.random() * 6,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        a: 1
+      }));
+      let f = 0;
+      function step() {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        let alive = false;
+        ps.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.3;
+          p.a = Math.max(0, 1 - f / 90);
+          if (p.a > 0) {
+            alive = true;
+            ctx.globalAlpha = p.a;
+            ctx.fillStyle = p.col;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        f++;
+        if (alive) requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    const form = document.getElementById("order-form");
+    const tyModal = document.getElementById("thankyou-modal");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const items = menu.filter((m) => cart[m.id] > 0).map((m) => `${cart[m.id]}x ${m.name} ($${(cart[m.id] * m.price).toFixed(2)})`);
+      if (!items.length) {
+        showToast("Add at least one item to your bag first.");
+        return;
+      }
+      const name = document.getElementById("customer-name").value.trim();
+      const pickupDay = document.getElementById("pickup-day").value;
+      const pickupTime = document.getElementById("pickup-time").value;
+      const paymentMethod = form.querySelector("input[name=payment-method]:checked").value;
+      const total = bagTotal.textContent;
+
+      try {
+        await fetch(WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            timestamp: new Date().toISOString(),
+            name,
+            items: items.join(", "),
+            total,
+            pickupDay,
+            pickupTime,
+            paymentMethod
+          })
+        });
+      } catch (_) {}
+
+      Object.keys(cart).forEach((k) => delete cart[k]);
+      form.reset();
+      updateBag();
+      bagModal.classList.add("hidden");
+      bagModal.classList.remove("flex");
+      document.getElementById("thankyou-summary").textContent = `Hi ${name}! Your order (${items.join(", ")} — ${total}) is set for ${pickupDay} at ${pickupTime}. Payment: ${paymentMethod}.`;
+      tyModal.classList.remove("hidden");
+      tyModal.classList.add("flex");
+      confetti();
+    };
+
+    document.getElementById("btn-close-thankyou").onclick = () => {
+      tyModal.classList.add("hidden");
+      tyModal.classList.remove("flex");
+    };
+
+    renderMenu();
+    updateBag();
+
+    // Notify parent Google Sites embed frame of content height to minimize box clipping
+    function postEmbedHeight() {
+      const h = Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight
+      );
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "embed-height", height: h }, "*");
+      }
+    }
+    window.addEventListener("load", postEmbedHeight);
+    window.addEventListener("resize", postEmbedHeight);
+    new MutationObserver(postEmbedHeight).observe(document.body, { childList: true, subtree: true });
+  </script>
+</body>
+</html>
