@@ -239,11 +239,24 @@
 
     const menu = [
       { id: "cocoa", name: "Hot Cocoa", price: 5, desc: "Rich, creamy hot chocolate with marshmallows.", img: "hotcoco.png" },
-      { id: "cookies", name: "Cookies", price: 10, desc: "Soft, chewy homemade cookies baked fresh.", img: "cookies.png" },
+      {
+        id: "cookies",
+        name: "Cookies",
+        price: 10,
+        desc: "Soft, chewy homemade cookies baked fresh.",
+        img: "cookies.png",
+        flavors: ["Evil Eye", "Hello Kitty", "Pink Stripe", "I ❤️ Me"]
+      },
       { id: "coffee", name: "Coffee", price: 5, desc: "Smooth freshly brewed coffee served hot.", img: "coffee.png" }
     ];
 
     const cart = {};
+    const cookieFlavors = {
+      "Evil Eye": 0,
+      "Hello Kitty": 0,
+      "Pink Stripe": 0,
+      "I ❤️ Me": 0
+    };
     const menuGrid = document.getElementById("menu-grid");
     const bagCount = document.getElementById("bag-count");
     const bagItems = document.getElementById("bag-items");
@@ -264,6 +277,26 @@
         const q = cart[m.id] || 0;
         const d = document.createElement("article");
         d.className = "bg-white/95 rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden flex flex-col border border-white";
+        const flavorPickerHtml = m.flavors
+          ? `
+            <div class="mt-3 rounded-2xl bg-pink-50/70 border border-pink-100 p-2.5 space-y-1.5">
+              <p class="text-[11px] font-semibold text-pink-900">Pick cookie designs:</p>
+              ${m.flavors.map((flavor) => {
+                const fq = cookieFlavors[flavor] || 0;
+                return `
+                  <div class="flex items-center justify-between text-xs bg-white rounded-xl px-2.5 py-1.5 border border-pink-100/80">
+                    <span class="font-medium text-zinc-800">${flavor}</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-flavor-dec="${flavor}" class="w-6 h-6 rounded-lg bg-zinc-100 hover:bg-zinc-200 font-bold">−</button>
+                      <span class="w-4 text-center font-bold">${fq}</span>
+                      <button type="button" data-flavor-inc="${flavor}" class="w-6 h-6 rounded-lg bg-pink-400 hover:bg-pink-500 text-white font-bold">+</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `
+          : "";
         d.innerHTML = `
           <div class="h-56 sm:h-64 w-full bg-[#fdf2f6] flex items-center justify-center p-2">
             <img src="${m.img}" alt="${m.name}" onerror="this.onerror=null;this.src='${dumpling}';" class="max-h-full max-w-full w-full h-full object-contain rounded-xl" />
@@ -275,6 +308,7 @@
                 <span>$${m.price.toFixed(2)}</span>
               </div>
               <p class="text-xs sm:text-sm text-zinc-600 mt-1">${m.desc}</p>
+              ${flavorPickerHtml}
             </div>
             ${q === 0
               ? `<button type="button" data-add="${m.id}" class="w-full bg-zinc-900 hover:bg-sky-500 active:scale-95 text-white font-semibold py-2.5 rounded-2xl transition">Add to Bag</button>`
@@ -301,6 +335,31 @@
           updateBag();
         };
       });
+      menuGrid.querySelectorAll("[data-flavor-inc]").forEach((b) => {
+        b.onclick = () => {
+          const flavor = b.dataset.flavorInc;
+          cookieFlavors[flavor] = (cookieFlavors[flavor] || 0) + 1;
+          cart.cookies = Object.values(cookieFlavors).reduce((sum, n) => sum + n, 0);
+          if (cart.cookies === 0) delete cart.cookies;
+          updateBag();
+        };
+      });
+      menuGrid.querySelectorAll("[data-flavor-dec]").forEach((b) => {
+        b.onclick = () => {
+          const flavor = b.dataset.flavorDec;
+          cookieFlavors[flavor] = Math.max(0, (cookieFlavors[flavor] || 0) - 1);
+          cart.cookies = Object.values(cookieFlavors).reduce((sum, n) => sum + n, 0);
+          if (cart.cookies === 0) delete cart.cookies;
+          updateBag();
+        };
+      });
+    }
+
+    function getSelectedCookieSummary() {
+      const parts = Object.entries(cookieFlavors)
+        .filter(([, count]) => count > 0)
+        .map(([flavor, count]) => `${flavor}: ${count}`);
+      return parts.length ? ` (${parts.join(", ")})` : "";
     }
 
     function updateBag() {
@@ -312,10 +371,11 @@
         if (q > 0) {
           cnt += q;
           tot += q * m.price;
+          const flavorNote = m.id === "cookies" ? getSelectedCookieSummary() : "";
           bagItems.innerHTML += `
-            <div class="flex justify-between items-center bg-zinc-50 border border-zinc-100 rounded-2xl px-4 py-3 text-sm">
-              <span>${q}× ${m.name}</span>
-              <span class="font-bold">$${(q * m.price).toFixed(2)}</span>
+            <div class="flex justify-between items-center bg-zinc-50 border border-zinc-100 rounded-2xl px-4 py-3 text-sm gap-2">
+              <span>${q}× ${m.name}${flavorNote}</span>
+              <span class="font-bold shrink-0">$${(q * m.price).toFixed(2)}</span>
             </div>
           `;
         }
@@ -339,6 +399,7 @@
     };
     document.getElementById("btn-clear-bag").onclick = () => {
       Object.keys(cart).forEach((k) => delete cart[k]);
+      Object.keys(cookieFlavors).forEach((k) => { cookieFlavors[k] = 0; });
       updateBag();
     };
 
@@ -413,7 +474,10 @@
     const tyModal = document.getElementById("thankyou-modal");
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const items = menu.filter((m) => cart[m.id] > 0).map((m) => `${cart[m.id]}x ${m.name} ($${(cart[m.id] * m.price).toFixed(2)})`);
+      const items = menu.filter((m) => cart[m.id] > 0).map((m) => {
+        const flavorNote = m.id === "cookies" ? getSelectedCookieSummary() : "";
+        return `${cart[m.id]}x ${m.name}${flavorNote} ($${(cart[m.id] * m.price).toFixed(2)})`;
+      });
       if (!items.length) {
         showToast("Add at least one item to your bag first.");
         return;
@@ -442,6 +506,7 @@
       } catch (_) {}
 
       Object.keys(cart).forEach((k) => delete cart[k]);
+      Object.keys(cookieFlavors).forEach((k) => { cookieFlavors[k] = 0; });
       form.reset();
       updateBag();
       bagModal.classList.add("hidden");
